@@ -1,0 +1,109 @@
+# Merge with compose.yaml under a separate Compose project.
+services:
+  postgres:
+    ports: !reset []
+  edge:
+    build:
+      context: ../..
+      dockerfile: deploy/compose/Frontend.Dockerfile
+    ports:
+      - "127.0.0.1:15173:15173"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:15173/auth/realms/fincore/.well-known/openid-configuration"]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_HOSTNAME: http://127.0.0.1:15173/auth
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_PROXY_HEADERS: xforwarded
+      KC_BOOTSTRAP_ADMIN_USERNAME: fincore-admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${FINCORE_KEYCLOAK_ADMIN_PASSWORD:?Set the local Keycloak admin password}
+      FINCORE_BROWSER_ORIGIN: http://127.0.0.1:15173
+      FINCORE_OIDC_CLIENT_SECRET: ${FINCORE_OIDC_CLIENT_SECRET:?Set a local OIDC client secret}
+      JAVA_OPTS_KC_HEAP: "-Xms192m -Xmx512m"
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      - ../keycloak/fincore-realm.json:/opt/keycloak/data/import/fincore-realm.json:ro
+    restart: on-failure:5
+  kafka:
+    image: apache/kafka:4.4.0
+    environment:
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:9093"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: "-Xms128m -Xmx384m"
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "localhost:9092", "--list"]
+      interval: 10s
+      timeout: 8s
+      retries: 12
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+  backend:
+    build:
+      context: ../..
+      dockerfile: deploy/compose/Backend.Dockerfile
+    network_mode: service:edge
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      edge:
+        condition: service_healthy
+    restart: on-failure:5
+    environment:
+      FINCORE_DB_URL: jdbc:postgresql://postgres:5432/fincore
+      FINCORE_DB_USER: fincore_app
+      FINCORE_DB_PASSWORD: ${FINCORE_DB_PASSWORD}
+      FINCORE_FLYWAY_USER: fincore
+      FINCORE_FLYWAY_PASSWORD: ${FINCORE_FLYWAY_PASSWORD}
+      FINCORE_OIDC_ENABLED: "true"
+      FINCORE_OIDC_ISSUER: http://127.0.0.1:15173/auth/realms/fincore
+      FINCORE_OIDC_BROWSER_ORIGIN: http://127.0.0.1:15173
+      FINCORE_OIDC_CLIENT_SECRET: ${FINCORE_OIDC_CLIENT_SECRET}
+      FINCORE_KAFKA_ENABLED: "true"
+      FINCORE_KAFKA_BOOTSTRAP: kafka:9092
+      FINCORE_MANAGEMENT_PORT: "19091"
+      FINCORE_MANAGEMENT_ENDPOINTS: health,prometheus
+      MANAGEMENT_SERVER_ADDRESS: 127.0.0.1
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: "false"
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+  prometheus:
+    image: prom/prometheus:v3.12.0
+    network_mode: service:edge
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=7d"]
+    volumes:
+      - ../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+  grafana:
+    image: grafana/grafana:13.1.1
+    environment:
+      GF_SECURITY_ADMIN_USER: fincore-admin
+      GF_SECURITY_ADMIN_PASSWORD: ${FINCORE_GRAFANA_PASSWORD:?Set a Grafana password}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "127.0.0.1:15300:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ../monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+volumes:
+  keycloak-data:
+  kafka-data:
+  prometheus-data:
+  grafana-data:

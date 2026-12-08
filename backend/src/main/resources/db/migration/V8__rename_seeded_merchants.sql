@@ -1,0 +1,9 @@
+UPDATE merchant
+SET display_name = CASE id
+    WHEN '00000000-0000-0000-0000-000000000101' THEN 'FinCore Books'
+    WHEN '00000000-0000-0000-0000-000000000102' THEN 'FinCore Cafe'
+END
+WHERE (id, display_name) IN (
+    ('00000000-0000-0000-0000-000000000101', 'FinCore Demo Books'),
+    ('00000000-0000-0000-0000-000000000102', 'FinCore Demo Cafe')
+);

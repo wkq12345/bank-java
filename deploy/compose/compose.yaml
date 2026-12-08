@@ -1,0 +1,21 @@
+name: fincore
+services:
+  postgres:
+    image: postgres:17.12
+    environment:
+      POSTGRES_DB: fincore
+      POSTGRES_USER: fincore
+      POSTGRES_PASSWORD: ${FINCORE_FLYWAY_PASSWORD:?Set FINCORE_FLYWAY_PASSWORD for the local database owner}
+      FINCORE_DB_PASSWORD: ${FINCORE_DB_PASSWORD:?Set FINCORE_DB_PASSWORD for the restricted runtime role}
+    ports:
+      - "127.0.0.1:55432:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "fincore", "-d", "fincore"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./initialize-runtime-role.sql:/docker-entrypoint-initdb.d/10-runtime-role.sql:ro
+volumes:
+  postgres-data:
