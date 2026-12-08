@@ -9,8 +9,8 @@ M0 architecture and milestone gates were approved on 4 December 2026. M1 deliver
 ```text
 backend/
   pom.xml, mvnw, mvnw.cmd, .mvn/wrapper/
-  src/main/java/com/fincore/
-    FinCoreApplication.java
+  src/main/java/com/bankjava/
+    BankJavaApplication.java
     config/
     foundation/api/
     foundation/application/
@@ -18,7 +18,7 @@ backend/
   src/main/resources/
     application.yaml
     db/migration/V1__create_simulation_settings.sql
-  src/test/java/com/fincore/
+  src/test/java/com/bankjava/
 frontend/
   index.html, package.json, package-lock.json, tsconfig.json, vite.config.ts
   src/main.tsx
@@ -66,92 +66,14 @@ Maven Central resolved the candidate dependency tree before implementation. npm 
 | Area | Files |
 |---|---|
 | Root and build | `README.md`, `AGENTS.md`, `.gitignore`, `.gitattributes`, `.node-version`, `backend/pom.xml`, Maven Wrapper scripts and properties, `frontend/package.json`, `frontend/package-lock.json`, `frontend/tsconfig.json`, `frontend/vite.config.ts` |
-| Backend | Application class, web security configuration and API exception advice under `backend/src/main/java/com/fincore/`. Health response and controller, status service and exception, and settings entity and repository under `foundation/`. Application YAML and V1 migration under `backend/src/main/resources/`. |
+| Backend | Application class, web security configuration and API exception advice under `backend/src/main/java/com/bankjava/`. Health response and controller, status service and exception, and settings entity and repository under `foundation/`. Application YAML and V1 migration under `backend/src/main/resources/`. |
 | Frontend | `frontend/index.html`, `src/main.tsx`, `src/app/App.tsx`, `src/app/styles.css` and `src/features/status/api.ts` |
 | Tests and local database | `FoundationTest.java`, `ApiExceptionHandlerTest.java`, `frontend/src/features/status/api.test.ts`, `deploy/compose/compose.yaml` |
 | Documentation | Review index, architecture, database, API, security, verification, this guide and `docs/modules/foundation.md` |
 
-## Start on Windows PowerShell
+## Start and test locally
 
-Use Java 21 and Node 24 on PATH, with `JAVA_HOME` pointing to Java 21. If using the downloaded project-local toolchains, run the following from `C:\Projects\fincore` in each shell that needs them.
-
-```powershell
-$env:JAVA_HOME = (Get-ChildItem .tooling/java -Directory | Select-Object -First 1).FullName
-$fincoreNode = (Get-ChildItem .tooling/node -Directory | Select-Object -First 1).FullName
-$env:Path = "$env:JAVA_HOME\bin;$fincoreNode;$env:Path"
-java -version
-node --version
-```
-
-Use a running Docker engine. Set a local password for the new Compose database and retain it securely for future starts using the same volume.
-
-```powershell
-$fincorePassword = Read-Host 'Local bank-java database password' -AsSecureString
-$env:FINCORE_DB_PASSWORD = [System.Net.NetworkCredential]::new('', $fincorePassword).Password
-docker compose -f deploy/compose/compose.yaml up -d --wait
-$env:FINCORE_DB_URL = 'jdbc:postgresql://127.0.0.1:55432/fincore'
-$env:FINCORE_DB_USER = 'fincore'
-Set-Location backend
-.\mvnw.cmd spring-boot:run
-```
-
-From a second shell at the project root, run React and open `http://127.0.0.1:5173`.
-
-```powershell
-Set-Location frontend
-npm.cmd ci --strict-peer-deps --engine-strict
-npm.cmd run dev
-```
-
-From another shell, verify the service responses. Swagger UI is available at `http://127.0.0.1:8081/swagger-ui.html`.
-
-```powershell
-Invoke-RestMethod http://127.0.0.1:8081/api/v1/health
-Invoke-RestMethod http://127.0.0.1:8081/actuator/health
-Invoke-RestMethod http://127.0.0.1:8081/v3/api-docs
-curl.exe -s -o NUL -w '%{http_code}' http://127.0.0.1:8081/api/v1/accounts
-```
-
-Expect `UP`, `MYR`, and `simulated=true` from the application health endpoint. The account path returns `403`. For the local production build preview, run `npm.cmd run build` followed by `npm.cmd run preview` from `frontend` and open `http://127.0.0.1:4173`. Stop Vite and Spring with Ctrl+C. `docker compose -f deploy/compose/compose.yaml stop` stops the DB and preserves its volume.
-
-## Reproduce automated checks
-
-```powershell
-# From backend, with running Docker for the PostgreSQL Testcontainers tests
-.\mvnw.cmd -B -ntp verify
-.\mvnw.cmd -B -ntp dependency:tree
-
-# From frontend
-npm.cmd ci --strict-peer-deps --engine-strict
-npm.cmd test
-npm.cmd run build
-npm.cmd ls --depth=0
-```
-
-If Docker is unavailable, the same backend suite supports a freshly initialized disposable PostgreSQL cluster on loopback. Create a database and owner named `fincore_m1_test` on a dedicated non-default port such as 55433, then set the test variables below. The native path is confined to test sources and pins the host, database and user. Ordinary application datasource settings never select the test database.
-
-```powershell
-$env:FINCORE_TEST_POSTGRES_PORT = '55433'
-$testPassword = Read-Host 'Disposable bank-java test database password' -AsSecureString
-$env:FINCORE_TEST_POSTGRES_PASSWORD = [System.Net.NetworkCredential]::new('', $testPassword).Password
-.\mvnw.cmd -B -ntp verify
-```
-
-### Run locally without Docker on this workstation
-
-This workspace has an ignored, disposable PostgreSQL 17.12 cluster created for M1 verification. Use it only for this project. From the project root after setting up Java 21, start the cluster, set the application connection properties, and start the service.
-
-```powershell
-$localTools = (Resolve-Path .tooling).Path
-& "$localTools\pgsql\bin\pg_ctl.exe" -D "$localTools\m1-db17" -l "$localTools\m1-db17.log" -o '-h 127.0.0.1 -p 55433' -w start
-$env:FINCORE_DB_URL = 'jdbc:postgresql://127.0.0.1:55433/fincore_m1_test'
-$env:FINCORE_DB_USER = 'fincore_m1_test'
-$env:FINCORE_DB_PASSWORD = (Get-Content "$localTools\m1-db17.password" -Raw).Trim()
-Set-Location backend
-.\mvnw.cmd spring-boot:run
-```
-
-Run React and verify the health endpoints as above. After stopping Spring, stop the cluster with `& "$localTools\pgsql\bin\pg_ctl.exe" -D "$localTools\m1-db17" -m fast -w stop`. You can also point the same datasource settings at another fresh bank-java-only PostgreSQL 17 database. Flyway applies the versioned migration at startup.
+See [Local development](local-development.md) for the current Compose, Maven and React commands.
 
 ## Limits
 

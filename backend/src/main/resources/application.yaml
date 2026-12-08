@@ -15,14 +15,14 @@ server:
 
 spring:
   application:
-    name: fincore
+    name: bank-java
   mvc:
     problemdetails:
       enabled: true
   datasource:
-    url: ${FINCORE_DB_URL}
-    username: ${FINCORE_DB_USER}
-    password: ${FINCORE_DB_PASSWORD}
+    url: ${BANK_JAVA_DB_URL}
+    username: ${BANK_JAVA_DB_USER}
+    password: ${BANK_JAVA_DB_PASSWORD}
     hikari:
       connection-timeout: 3000
   jpa:
@@ -32,10 +32,10 @@ spring:
   flyway:
     clean-disabled: true
     default-schema: public
-    user: ${FINCORE_FLYWAY_USER}
-    password: ${FINCORE_FLYWAY_PASSWORD}
+    user: ${BANK_JAVA_FLYWAY_USER}
+    password: ${BANK_JAVA_FLYWAY_PASSWORD}
   kafka:
-    bootstrap-servers: ${FINCORE_KAFKA_BOOTSTRAP:127.0.0.1:9092}
+    bootstrap-servers: ${BANK_JAVA_KAFKA_BOOTSTRAP:127.0.0.1:9092}
     consumer:
       auto-offset-reset: earliest
       enable-auto-commit: false
@@ -53,14 +53,27 @@ spring:
 
 management:
   server:
-    port: ${FINCORE_MANAGEMENT_PORT:${server.port}}
+    port: ${BANK_JAVA_MANAGEMENT_PORT:${server.port}}
   endpoints:
     web:
       exposure:
-        include: ${FINCORE_MANAGEMENT_ENDPOINTS:health}
+        include: ${BANK_JAVA_MANAGEMENT_ENDPOINTS:health}
   endpoint:
     health:
       show-details: never
 
 springdoc:
   paths-to-match: /api/v1/**
+
+bank-java:
+  oidc:
+    enabled: ${BANK_JAVA_OIDC_ENABLED:false}
+    issuer: ${BANK_JAVA_OIDC_ISSUER:}
+    client-secret: ${BANK_JAVA_OIDC_CLIENT_SECRET:}
+    browser-origin: ${BANK_JAVA_OIDC_BROWSER_ORIGIN:}
+  kafka:
+    enabled: ${BANK_JAVA_KAFKA_ENABLED:false}
+    input-topics: ${BANK_JAVA_KAFKA_INPUT_TOPICS:bank-java.transactions.v1}
+    relay-delay-ms: ${BANK_JAVA_KAFKA_RELAY_DELAY_MS:500}
+  reconciliation:
+    cron: ${BANK_JAVA_RECONCILIATION_CRON:-}

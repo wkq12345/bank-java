@@ -7,6 +7,6 @@ const proxy = { '/api': backend, '/oauth2': backend, '/login': backend, '/logout
 
 export default defineConfig({
   plugins: [react()],
-  server: { host, proxy },
+  server: { host, port: 5173, strictPort: true, proxy },
   preview: { host, proxy },
 })

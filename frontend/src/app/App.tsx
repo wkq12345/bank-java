@@ -9,14 +9,14 @@ type ViewState =
 
 export function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>(() =>
-    localStorage.getItem('fincore-theme') === 'dark' ? 'dark' : 'light',
+    localStorage.getItem('bank-java-theme') === 'dark' ? 'dark' : 'light',
   )
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState<ViewState>({ phase: 'loading' })
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
-    localStorage.setItem('fincore-theme', theme)
+    localStorage.setItem('bank-java-theme', theme)
   }, [theme])
 
   useEffect(() => {

@@ -9,7 +9,7 @@ services:
     ports:
       - "127.0.0.1:15173:15173"
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:15173/auth/realms/fincore/.well-known/openid-configuration"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:15173/auth/realms/bank-java/.well-known/openid-configuration"]
       interval: 5s
       timeout: 4s
       retries: 24
@@ -20,14 +20,13 @@ services:
       KC_HOSTNAME: http://127.0.0.1:15173/auth
       KC_HTTP_RELATIVE_PATH: /auth
       KC_PROXY_HEADERS: xforwarded
-      KC_BOOTSTRAP_ADMIN_USERNAME: fincore-admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${FINCORE_KEYCLOAK_ADMIN_PASSWORD:?Set the local Keycloak admin password}
-      FINCORE_BROWSER_ORIGIN: http://127.0.0.1:15173
-      FINCORE_OIDC_CLIENT_SECRET: ${FINCORE_OIDC_CLIENT_SECRET:?Set a local OIDC client secret}
+      KC_BOOTSTRAP_ADMIN_USERNAME: bank-java-admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${BANK_JAVA_KEYCLOAK_ADMIN_PASSWORD:?Set the local Keycloak admin password}
+      BANK_JAVA_OIDC_CLIENT_SECRET: ${BANK_JAVA_OIDC_CLIENT_SECRET:?Set a local OIDC client secret}
       JAVA_OPTS_KC_HEAP: "-Xms192m -Xmx512m"
     volumes:
       - keycloak-data:/opt/keycloak/data
-      - ../keycloak/fincore-realm.json:/opt/keycloak/data/import/fincore-realm.json:ro
+      - ../keycloak:/opt/keycloak/data/import:ro
     restart: on-failure:5
   kafka:
     image: apache/kafka:4.4.0
@@ -67,19 +66,20 @@ services:
         condition: service_healthy
     restart: on-failure:5
     environment:
-      FINCORE_DB_URL: jdbc:postgresql://postgres:5432/fincore
-      FINCORE_DB_USER: fincore_app
-      FINCORE_DB_PASSWORD: ${FINCORE_DB_PASSWORD}
-      FINCORE_FLYWAY_USER: fincore
-      FINCORE_FLYWAY_PASSWORD: ${FINCORE_FLYWAY_PASSWORD}
-      FINCORE_OIDC_ENABLED: "true"
-      FINCORE_OIDC_ISSUER: http://127.0.0.1:15173/auth/realms/fincore
-      FINCORE_OIDC_BROWSER_ORIGIN: http://127.0.0.1:15173
-      FINCORE_OIDC_CLIENT_SECRET: ${FINCORE_OIDC_CLIENT_SECRET}
-      FINCORE_KAFKA_ENABLED: "true"
-      FINCORE_KAFKA_BOOTSTRAP: kafka:9092
-      FINCORE_MANAGEMENT_PORT: "19091"
-      FINCORE_MANAGEMENT_ENDPOINTS: health,prometheus
+      BANK_JAVA_DB_URL: jdbc:postgresql://postgres:5432/bank_java
+      BANK_JAVA_DB_USER: bank_java_app
+      BANK_JAVA_DB_PASSWORD: ${BANK_JAVA_DB_PASSWORD}
+      BANK_JAVA_FLYWAY_USER: bank_java_owner
+      BANK_JAVA_FLYWAY_PASSWORD: ${BANK_JAVA_FLYWAY_PASSWORD}
+      BANK_JAVA_OIDC_ENABLED: "true"
+      BANK_JAVA_OIDC_ISSUER: http://127.0.0.1:15173/auth/realms/bank-java
+      BANK_JAVA_OIDC_BROWSER_ORIGIN: http://127.0.0.1:15173
+      BANK_JAVA_OIDC_CLIENT_SECRET: ${BANK_JAVA_OIDC_CLIENT_SECRET}
+      BANK_JAVA_KAFKA_ENABLED: "true"
+      BANK_JAVA_KAFKA_BOOTSTRAP: kafka:9092
+      BANK_JAVA_KAFKA_INPUT_TOPICS: ${BANK_JAVA_KAFKA_INPUT_TOPICS:-bank-java.transactions.v1}
+      BANK_JAVA_MANAGEMENT_PORT: "19091"
+      BANK_JAVA_MANAGEMENT_ENDPOINTS: health,prometheus
       MANAGEMENT_SERVER_ADDRESS: 127.0.0.1
       SERVER_SERVLET_SESSION_COOKIE_SECURE: "false"
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
@@ -93,8 +93,8 @@ services:
   grafana:
     image: grafana/grafana:13.1.1
     environment:
-      GF_SECURITY_ADMIN_USER: fincore-admin
-      GF_SECURITY_ADMIN_PASSWORD: ${FINCORE_GRAFANA_PASSWORD:?Set a Grafana password}
+      GF_SECURITY_ADMIN_USER: bank-java-admin
+      GF_SECURITY_ADMIN_PASSWORD: ${BANK_JAVA_GRAFANA_PASSWORD:?Set a Grafana password}
       GF_USERS_ALLOW_SIGN_UP: "false"
     ports:
       - "127.0.0.1:15300:3000"
@@ -104,6 +104,14 @@ services:
       - ../monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
 volumes:
   keycloak-data:
+    external: true
+    name: bank-java-keycloak-data
   kafka-data:
+    external: true
+    name: bank-java-kafka-data
   prometheus-data:
+    external: true
+    name: bank-java-prometheus-data
   grafana-data:
+    external: true
+    name: bank-java-grafana-data

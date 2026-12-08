@@ -6,13 +6,13 @@ M2 implements synthetic customer profiles, account opening and reads, virtual de
 
 | Location | Responsibility |
 |---|---|
-| `backend/src/main/java/com/fincore/customer/` | Profile lookup and save by internal UUID |
-| `backend/src/main/java/com/fincore/account/` | Account ownership, opening, balance reads, destination lookup and lock adapter |
-| `backend/src/main/java/com/fincore/transaction/` | Money validation, posting orchestration, history and banking controller |
-| `backend/src/main/java/com/fincore/ledger/` | Invocation of the PostgreSQL posting boundary |
-| `backend/src/main/java/com/fincore/reconciliation/` | Snapshot-based balance and journal verification |
+| `backend/src/main/java/com/bankjava/customer/` | Profile lookup and save by internal UUID |
+| `backend/src/main/java/com/bankjava/account/` | Account ownership, opening, balance reads, destination lookup and lock adapter |
+| `backend/src/main/java/com/bankjava/transaction/` | Money validation, posting orchestration, history and banking controller |
+| `backend/src/main/java/com/bankjava/ledger/` | Invocation of the PostgreSQL posting boundary |
+| `backend/src/main/java/com/bankjava/reconciliation/` | Snapshot-based balance and journal verification |
 | `backend/src/main/resources/db/migration/V2__core_banking.sql` | Financial schema, functions, role grants and immutability |
-| `backend/src/test/java/com/fincore/` | Core banking and foundation tests, and disposable PostgreSQL setup |
+| `backend/src/test/java/com/bankjava/` | Core banking and foundation tests, and disposable PostgreSQL setup |
 | `deploy/compose/` | Local database and creation of the restricted runtime role |
 
 ## Trace a transfer
@@ -33,61 +33,7 @@ M2 implements synthetic customer profiles, account opening and reads, virtual de
 
 ## Run and verify locally
 
-Use Java 21 and Maven Wrapper. Node 24 is only needed for the status page. The toolchains and dependency versions remain those recorded in the [M1 guide](m1-foundation.md).
-
-### Native PostgreSQL on this workstation
-
-From the project root, start the existing isolated M2 test cluster and supply the two PostgreSQL credentials to the test runner. Both credential files live in ignored project-local storage.
-
-```powershell
-$tools = (Resolve-Path .tooling).Path
-$env:JAVA_HOME = (Get-ChildItem "$tools\java" -Directory | Select-Object -First 1).FullName
-$env:MAVEN_USER_HOME = "$tools\maven-user"
-$env:FINCORE_TEST_POSTGRES_PORT = '55435'
-$env:FINCORE_TEST_POSTGRES_OWNER_PASSWORD = (Get-Content "$tools\m2-owner.password" -Raw).Trim()
-$env:FINCORE_TEST_POSTGRES_APP_PASSWORD = (Get-Content "$tools\m2-app.password" -Raw).Trim()
-& "$tools\pgsql\bin\pg_ctl.exe" -D "$tools\m2-db17" -l "$tools\m2-db17.log" -o '-h 127.0.0.1 -p 55435' -w start
-Set-Location backend
-.\mvnw.cmd "-Dmaven.repo.local=$tools\maven-cache" verify
-```
-
-The MockMvc suite exercises the protected API using synthetic principals and CSRF tokens. For a manual check of the packaged API on the same cluster, set the following environment values in your backend shell and run the app.
-
-```powershell
-$env:FINCORE_DB_URL = 'jdbc:postgresql://127.0.0.1:55435/fincore_m2_test'
-$env:FINCORE_DB_USER = 'fincore_app'
-$env:FINCORE_DB_PASSWORD = $env:FINCORE_TEST_POSTGRES_APP_PASSWORD
-$env:FINCORE_FLYWAY_USER = 'fincore_m2_test'
-$env:FINCORE_FLYWAY_PASSWORD = $env:FINCORE_TEST_POSTGRES_OWNER_PASSWORD
-.\mvnw.cmd "-Dmaven.repo.local=$tools\maven-cache" spring-boot:run
-```
-
-Health is at `http://127.0.0.1:8081/api/v1/health`. Swagger UI documents the banking routes at `http://127.0.0.1:8081/swagger-ui.html`. An unauthenticated accounts request returns 403. After stopping Spring, stop the test cluster with `& "$tools\pgsql\bin\pg_ctl.exe" -D "$tools\m2-db17" -m fast -w stop`.
-
-### Docker Compose
-
-On a system with a running Linux Docker engine, the backend suite uses a fresh Testcontainers database by default when the native test environment variables are absent. For interactive application startup, set the credentials and start Compose from the project root.
-
-```powershell
-$ownerSecret = Read-Host 'PostgreSQL owner password' -AsSecureString
-$appSecret = Read-Host 'PostgreSQL runtime password' -AsSecureString
-$env:FINCORE_FLYWAY_PASSWORD = [System.Net.NetworkCredential]::new('', $ownerSecret).Password
-$env:FINCORE_DB_PASSWORD = [System.Net.NetworkCredential]::new('', $appSecret).Password
-docker compose -f deploy/compose/compose.yaml up -d --wait
-$env:FINCORE_DB_URL = 'jdbc:postgresql://127.0.0.1:55432/fincore'
-$env:FINCORE_DB_USER = 'fincore_app'
-$env:FINCORE_FLYWAY_USER = 'fincore'
-Set-Location backend
-.\mvnw.cmd spring-boot:run
-```
-
-When upgrading an existing M1 Compose volume, enter its original database password as the owner password. After starting Compose and before starting Spring, create the new runtime role without modifying existing tables.
-
-```powershell
-docker compose -f deploy/compose/compose.yaml exec -T postgres psql -U fincore -d fincore -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/10-runtime-role.sql
-```
-
-Compose creates the role automatically for a fresh volume. The React status page still starts with `npm.cmd run dev` from `frontend`.
+See [Local development](local-development.md) for the current Compose, Maven and React commands.
 
 ## Acceptance checks
 

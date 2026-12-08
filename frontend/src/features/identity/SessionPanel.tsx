@@ -47,7 +47,7 @@ export function SessionPanel() {
           <div className="preview-card preview-front">
             <div className="preview-brand"><span className="brand-mark">B</span>bank-java</div>
             <div className="preview-chip" />
-            <div className="preview-bottom"><span>FINCORE ACCOUNT</span><strong>MYR</strong></div>
+            <div className="preview-bottom"><span>BANK-JAVA ACCOUNT</span><strong>MYR</strong></div>
           </div>
         </div>
       </section>

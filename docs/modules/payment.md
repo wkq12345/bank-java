@@ -6,4 +6,4 @@ M4 owns the lifecycle and transition tests. M6 adds synthetic merchants and oper
 
 M6 seeds two simulated merchants. Their payables appear in the journal, while the customer's account projection changes through the shared posting writer. Reversals require a payment operator, unique reference and reason. The result can be replayed with the same key and content.
 
-Migration V8 updates the two seeded merchants' display names to FinCore Books and FinCore Cafe. Their IDs, ledger accounts and posted transactions are retained.
+Migration V8 updates the two seeded merchants' display names to bank-java Books and bank-java Cafe. Their IDs, ledger accounts and posted transactions are retained.

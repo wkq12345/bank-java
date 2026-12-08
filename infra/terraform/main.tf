@@ -12,15 +12,15 @@ provider "aws" {
   region = var.region
   default_tags {
     tags = {
-      Project     = "FinCore"
+      Project     = "bank-java"
       Environment = "portfolio-demo"
     }
   }
 }
 
 resource "aws_security_group" "demo" {
-  name_prefix = "fincore-demo-"
-  description = "FinCore private demo host with HTTPS egress"
+  name_prefix = "bank-java-demo-"
+  description = "bank-java private demo host with HTTPS egress"
   vpc_id      = var.vpc_id
 }
 
@@ -54,7 +54,7 @@ resource "aws_instance" "demo" {
     delete_on_termination = false
   }
 
-  tags = { Name = "fincore-demo" }
+  tags = { Name = "bank-java-demo" }
 }
 
 output "instance_id" {

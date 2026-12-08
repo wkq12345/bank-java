@@ -2,7 +2,7 @@
 
 The logical ERD spans M2 through M6. Introduce tables through milestone-specific Flyway migrations. Use UUID primary keys and `timestamptz` for instants. PK, FK and UK denote primary, foreign and unique keys. PostgreSQL is the source of truth.
 
-V1 establishes the simulator currency and its JPA mapping. V2 creates customers, bank accounts, ledger accounts, transactions, journals and entries. The M2 currencies are implicit MYR across the schema. Runtime role `fincore_app` can read financial tables and invoke the sanctioned posting functions. Flyway uses the separate owner. See the [implemented M2 model](m2-core-banking.md) for deviations from the long-range ERD.
+V1 establishes the simulator currency and its JPA mapping. V2 creates customers, bank accounts, ledger accounts, transactions, journals and entries. The M2 currencies are implicit MYR across the schema. Runtime role `bank_java_app` can read financial tables and invoke the sanctioned posting functions. Flyway uses the separate owner. See the [implemented M2 model](m2-core-banking.md) for deviations from the long-range ERD.
 
 ```mermaid
 erDiagram

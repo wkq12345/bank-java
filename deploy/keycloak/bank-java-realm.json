@@ -1,0 +1,72 @@
+{
+  "realm": "bank-java",
+  "displayName": "bank-java",
+  "attributes": { "darkMode": "false" },
+  "enabled": true,
+  "registrationAllowed": true,
+  "resetPasswordAllowed": false,
+  "loginWithEmailAllowed": true,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 28800,
+  "roles": {
+    "realm": [
+      { "name": "customer" },
+      { "name": "operations" },
+      { "name": "auditor" },
+      { "name": "support-reader" },
+      { "name": "support-operator" },
+      { "name": "payments-operator" },
+      { "name": "risk-reviewer" },
+      { "name": "reconciliation-reader" },
+      { "name": "reconciliation-operator" },
+      {
+        "name": "default-roles-bank-java",
+        "composite": true,
+        "composites": { "realm": ["customer"] }
+      }
+    ]
+  },
+  "defaultRole": { "name": "default-roles-bank-java", "composite": true },
+  "clients": [
+    {
+      "clientId": "bank-java-browser",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${BANK_JAVA_OIDC_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://127.0.0.1:5173/login/oauth2/code/keycloak",
+        "http://127.0.0.1:15173/login/oauth2/code/keycloak"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://127.0.0.1:5173/##http://127.0.0.1:15173/"
+      },
+      "protocolMappers": [
+        {
+          "name": "bank-java realm roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "bank_java_roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "bank-java API audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "bank-java-api", "access.token.claim": "true", "id.token.claim": "false" }
+        }
+      ]
+    }
+  ]
+}

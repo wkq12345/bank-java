@@ -50,20 +50,20 @@ M0 approved the modular monolith, MYR simulation, double-entry model and Postgre
 ## Planned repository layout
 
 ```text
-fincore/
+bank-java/
   AGENTS.md
   docs/
     modules/
   backend/
     pom.xml
     .mvn/
-    src/main/java/com/fincore/
+    src/main/java/com/bankjava/
       config/
       identity/ customer/ account/ transaction/ ledger/
       payment/ notification/ risk/ reconciliation/ audit/
       # In feature packages as needed: api/ application/ domain/ persistence/
     src/main/resources/db/migration/
-    src/test/java/com/fincore/
+    src/test/java/com/bankjava/
   frontend/
     package.json
     src/app/

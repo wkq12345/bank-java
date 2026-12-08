@@ -2,33 +2,25 @@
 
 The local release uses Docker Compose, an isolated project name and persistent volumes. Only the Caddy frontend and Grafana are published on the host loopback interface. PostgreSQL, Kafka and Keycloak have no direct host port in this stack. Caddy forwards OIDC requests under `/auth/`. Spring and Prometheus share the proxy network namespace for the loopback management listener. The backend runs as a non-root user.
 
-The app displays the bank-java name. Use the existing `fincore-release` Compose project and `fincore` Keycloak realm when working with an existing local installation. Docker uses the project identifier to locate persistent volumes, and the realm identifier is part of the OIDC issuer used to map users to their accounts.
+The root Compose file is the daily development entry point. This guide covers the packaged deployment, which runs the backend and frontend in containers. See [Local development](local-development.md).
 
 ## Run the local release
 
-From the project root in PowerShell, prepare an ignored environment file on the first run. Retain its values while the release volumes exist, since database and Keycloak initialization run only on an empty volume.
+Stop the daily development infrastructure before switching to the packaged deployment. Both use the same external data volumes and Keycloak port. From the project root, with the local configuration already set up, run:
 
 ```powershell
-$tools = (New-Item -ItemType Directory -Force .tooling).FullName
-$secrets = Join-Path $tools 'release.env'
-if (!(Test-Path $secrets)) {
-    'FINCORE_FLYWAY_PASSWORD', 'FINCORE_DB_PASSWORD', 'FINCORE_OIDC_CLIENT_SECRET',
-    'FINCORE_KEYCLOAK_ADMIN_PASSWORD', 'FINCORE_GRAFANA_PASSWORD' |
-        ForEach-Object { "$_=" + [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N') } |
-        Set-Content -Encoding ascii $secrets
-}
-$compose = @('compose', '--env-file', $secrets, '-p', 'fincore-release',
+$compose = @('compose', '--env-file', '.env', '-p', 'bank-java-release',
     '-f', 'deploy/compose/compose.yaml', '-f', 'deploy/compose/stack.yaml')
 docker @compose config --quiet
 docker @compose up -d --build
 Invoke-RestMethod http://127.0.0.1:15173/api/v1/health
 ```
 
-Use `http://127.0.0.1:15173/` for the application and `http://127.0.0.1:15300/` for Grafana. Grafana and Keycloak use the local administrative username `fincore-admin` with their respective generated passwords. In Grafana open **bank-java local operations**. The dashboard shows scrape health, request rates by HTTP status, and JVM heap. Spring console logs use ECS JSON in Compose. Stop with `docker @compose stop` to retain all volumes.
+Use `http://127.0.0.1:15173/` for the application and `http://127.0.0.1:15300/` for Grafana. Grafana and Keycloak use the local administrative username `bank-java-admin` with their respective generated passwords. In Grafana open **bank-java local operations**. The dashboard shows scrape health, request rates by HTTP status, and JVM heap. Spring console logs use ECS JSON in Compose. Stop with `docker @compose stop` to retain all volumes.
 
 ### Try the customer and admin portals
 
-Open [the local Compose app](http://127.0.0.1:15173/) and select **Sign in or register**. New registrations receive the customer role and can open an account. For staff access, create a named user in the `fincore` Keycloak realm and assign only the required staff roles under **Role mapping**. For example, `payments-operator` grants the ability to review payments and submit a reversal with a reason. Sign out before switching accounts, or use a separate browser profile. A standalone backend started without Keycloak configuration provides health and API documentation.
+Open [the local Compose app](http://127.0.0.1:15173/) and select **Sign in or register**. New registrations receive the customer role and can open an account. For staff access, create a named user in the `bank-java` Keycloak realm and assign only the required staff roles under **Role mapping**. For example, `payments-operator` grants the ability to review payments and submit a reversal with a reason. Sign out before switching accounts, or use a separate browser profile. A standalone backend started without Keycloak configuration provides health and API documentation.
 
 ### What the deployment is validating
 
@@ -40,19 +32,21 @@ Open [the local Compose app](http://127.0.0.1:15173/) and select **Sign in or re
 
 The GitHub Actions workflow defines separate backend and frontend jobs. The backend runs Maven with PostgreSQL Testcontainers and a Kafka service. The frontend runs npm's locked install, Vitest and the production build. Hosted execution requires a repository and a runner.
 
-For the browser smoke, point `FINCORE_PLAYWRIGHT_MODULE` to a local installation of Playwright Core and run `node tests/e2e/compose-smoke.cjs` with Edge installed. The smoke creates a synthetic customer and account, checks the statement and inbox, and logs out. To run k6 through the same flow, set `FINCORE_LOAD_EXE`, `FINCORE_OIDC_CLIENT_SECRET` and a test duration. The k6 script uses a 70/30 read/deposit mix for one disposable account. The browser harness passes the test account's short-lived tokens to its k6 child process. Each active virtual user refreshes its access token before expiration. The read and write latency metrics count banking requests only. The total HTTP error metric also counts refresh requests. [Keycloak Server Administration Guide](https://www.keycloak.org/docs/latest/server_admin/index.html)
+For the browser smoke, point `BANK_JAVA_PLAYWRIGHT_MODULE` to a local installation of Playwright Core and run `node tests/e2e/compose-smoke.cjs` with Edge installed. The smoke creates a synthetic customer and account, checks the statement and inbox, and logs out. To run k6 through the same flow, set `BANK_JAVA_LOAD_EXE`, `BANK_JAVA_OIDC_CLIENT_SECRET` and a test duration. The k6 script uses a 70/30 read/deposit mix for one disposable account. The browser harness passes the test account's short-lived tokens to its k6 child process. Each active virtual user refreshes its access token before expiration. The read and write latency metrics count banking requests only. The total HTTP error metric also counts refresh requests. [Keycloak Server Administration Guide](https://www.keycloak.org/docs/latest/server_admin/index.html)
 
 ```powershell
+$tools = (Resolve-Path .tooling).Path
+$secrets = '.env'
 npm.cmd install --prefix "$tools\browser-check" --no-save --ignore-scripts playwright-core@1.65.2
-$env:FINCORE_PLAYWRIGHT_MODULE = "$tools\browser-check\node_modules\playwright-core"
-$env:FINCORE_LOAD_EXE = "$tools\k6-v2.1.0-windows-amd64\k6.exe"
-$env:FINCORE_OIDC_CLIENT_SECRET = (Get-Content $secrets | ConvertFrom-StringData).FINCORE_OIDC_CLIENT_SECRET
-$env:FINCORE_LOAD_DURATION = '30s'
-$env:FINCORE_LOAD_RATE = '20'
+$env:BANK_JAVA_PLAYWRIGHT_MODULE = "$tools\browser-check\node_modules\playwright-core"
+$env:BANK_JAVA_LOAD_EXE = "$tools\k6-v2.1.0-windows-amd64\k6.exe"
+$env:BANK_JAVA_OIDC_CLIENT_SECRET = (Get-Content $secrets | ConvertFrom-StringData).BANK_JAVA_OIDC_CLIENT_SECRET
+$env:BANK_JAVA_LOAD_DURATION = '30s'
+$env:BANK_JAVA_LOAD_RATE = '20'
 node tests/e2e/compose-smoke.cjs
 ```
 
-For the sustained scenario, set `FINCORE_LOAD_DURATION=15m` and `FINCORE_LOAD_VUS=25` in the same process environment. Keep the 20 requests/sec setting. Use a separate release database with synthetic data.
+For the sustained scenario, set `BANK_JAVA_LOAD_DURATION=15m` and `BANK_JAVA_LOAD_VUS=25` in the same process environment. Keep the 20 requests/sec setting. Use a separate release database with synthetic data.
 
 Use `pg_dump -Fc` for an application database backup and `pg_restore --exit-on-error` into a fresh database. Restore using the migration identity, create the restricted runtime login beforehand, then verify the fixture counts, journal balance, account projection and reversal links. Back up Keycloak data separately to preserve user identities and retain service secrets securely.
 

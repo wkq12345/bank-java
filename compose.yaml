@@ -1,0 +1,47 @@
+name: bank-java
+services:
+  postgres:
+    extends:
+      file: deploy/compose/compose.yaml
+      service: postgres
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_HOSTNAME: http://127.0.0.1:15173/auth
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_BOOTSTRAP_ADMIN_USERNAME: bank-java-admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${BANK_JAVA_KEYCLOAK_ADMIN_PASSWORD:?Set the local Keycloak admin password}
+      BANK_JAVA_OIDC_CLIENT_SECRET: ${BANK_JAVA_OIDC_CLIENT_SECRET:?Set the local OIDC client secret}
+      JAVA_OPTS_KC_HEAP: "-Xms192m -Xmx512m"
+    ports:
+      - "127.0.0.1:15173:8080"
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /auth/realms/bank-java/.well-known/openid-configuration HTTP/1.0\r\n\r\n' >&3; read -r status <&3; [[ $$status == *' 200 '* ]]"]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      - ./deploy/keycloak:/opt/keycloak/data/import:ro
+  kafka:
+    extends:
+      file: deploy/compose/stack.yaml
+      service: kafka
+    environment:
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093,HOST://0.0.0.0:19092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,HOST://127.0.0.1:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+    ports:
+      - "127.0.0.1:19092:19092"
+volumes:
+  postgres-data:
+    external: true
+    name: bank-java-postgres-data
+  keycloak-data:
+    external: true
+    name: bank-java-keycloak-data
+  kafka-data:
+    external: true
+    name: bank-java-kafka-data

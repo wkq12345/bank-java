@@ -1,10 +1,10 @@
 $ErrorActionPreference = 'Stop'
 $project = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-$secrets = Join-Path $project '.tooling/release.env'
-$name = 'fincore_restore_' + [guid]::NewGuid().ToString('N').Substring(0, 12)
+$secrets = Join-Path $project '.env'
+$name = 'bank_java_restore_' + [guid]::NewGuid().ToString('N').Substring(0, 12)
 $remoteArchive = "/tmp/$name.dump"
 $localArchive = Join-Path $project ".tooling/$name.dump"
-$compose = @('compose', '--env-file', $secrets, '-p', 'fincore-release',
+$compose = @('compose', '--env-file', $secrets, '-p', 'bank-java-release',
     '-f', (Join-Path $PSScriptRoot 'compose.yaml'), '-f', (Join-Path $PSScriptRoot 'stack.yaml'))
 
 function Invoke-Postgres {
@@ -13,9 +13,9 @@ function Invoke-Postgres {
 }
 
 $started = Get-Date
-Invoke-Postgres pg_dump -U fincore -Fc -f $remoteArchive fincore
-Invoke-Postgres createdb -U fincore $name
-Invoke-Postgres pg_restore -U fincore -d $name --exit-on-error $remoteArchive
+Invoke-Postgres pg_dump -U bank_java_owner -Fc -f $remoteArchive bank_java
+Invoke-Postgres createdb -U bank_java_owner $name
+Invoke-Postgres pg_restore -U bank_java_owner -d $name --exit-on-error $remoteArchive
 docker @compose cp "postgres:$remoteArchive" $localArchive
 if ($LASTEXITCODE -ne 0) { throw 'Could not retain the verified backup in .tooling' }
 
@@ -39,8 +39,8 @@ SELECT
  (SELECT md5(coalesce(string_agg(id::text || ':' || balance::text, ',' ORDER BY id),'')) FROM bank_account) AS balance_digest
 '@
 $query = "SELECT row_to_json(result) FROM ($sql) result"
-$expected = Invoke-Postgres psql -U fincore -d fincore -v ON_ERROR_STOP=1 -Atqc $query
-$actual = Invoke-Postgres psql -U fincore -d $name -v ON_ERROR_STOP=1 -Atqc $query
+$expected = Invoke-Postgres psql -U bank_java_owner -d bank_java -v ON_ERROR_STOP=1 -Atqc $query
+$actual = Invoke-Postgres psql -U bank_java_owner -d $name -v ON_ERROR_STOP=1 -Atqc $query
 if ($expected -ne $actual) { throw 'The restored data differs from the source. Run with financial writers idle.' }
 $row = $actual | ConvertFrom-Json
 if ($row.transactions -lt 1 -or $row.unbalanced_journals -or $row.balance_drift -or $row.invalid_reversals) {

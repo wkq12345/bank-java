@@ -1,16 +1,16 @@
-name: fincore
+name: bank-java
 services:
   postgres:
     image: postgres:17.12
     environment:
-      POSTGRES_DB: fincore
-      POSTGRES_USER: fincore
-      POSTGRES_PASSWORD: ${FINCORE_FLYWAY_PASSWORD:?Set FINCORE_FLYWAY_PASSWORD for the local database owner}
-      FINCORE_DB_PASSWORD: ${FINCORE_DB_PASSWORD:?Set FINCORE_DB_PASSWORD for the restricted runtime role}
+      POSTGRES_DB: bank_java
+      POSTGRES_USER: bank_java_owner
+      POSTGRES_PASSWORD: ${BANK_JAVA_FLYWAY_PASSWORD:?Set BANK_JAVA_FLYWAY_PASSWORD for the local database owner}
+      BANK_JAVA_DB_PASSWORD: ${BANK_JAVA_DB_PASSWORD:?Set BANK_JAVA_DB_PASSWORD for the restricted runtime role}
     ports:
       - "127.0.0.1:55432:5432"
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "fincore", "-d", "fincore"]
+      test: ["CMD", "pg_isready", "-U", "bank_java_owner", "-d", "bank_java"]
       interval: 3s
       timeout: 3s
       retries: 20
@@ -19,3 +19,5 @@ services:
       - ./initialize-runtime-role.sql:/docker-entrypoint-initdb.d/10-runtime-role.sql:ro
 volumes:
   postgres-data:
+    external: true
+    name: bank-java-postgres-data

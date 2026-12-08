@@ -2,23 +2,23 @@ import http from 'k6/http'
 import { check } from 'k6'
 import exec from 'k6/execution'
 
-const origin = __ENV.FINCORE_LOAD_ORIGIN || 'http://127.0.0.1:15173'
-let token = __ENV.FINCORE_LOAD_TOKEN
-let refreshToken = __ENV.FINCORE_LOAD_REFRESH_TOKEN
-let refreshAt = Date.now() + (Number(__ENV.FINCORE_LOAD_TOKEN_LIFETIME || 300) - 30) * 1000
-const account = __ENV.FINCORE_LOAD_ACCOUNT
+const origin = __ENV.BANK_JAVA_LOAD_ORIGIN || 'http://127.0.0.1:15173'
+let token = __ENV.BANK_JAVA_LOAD_TOKEN
+let refreshToken = __ENV.BANK_JAVA_LOAD_REFRESH_TOKEN
+let refreshAt = Date.now() + (Number(__ENV.BANK_JAVA_LOAD_TOKEN_LIFETIME || 300) - 30) * 1000
+const account = __ENV.BANK_JAVA_LOAD_ACCOUNT
 if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(origin) || !token || !/^[0-9a-f-]{36}$/.test(account || '')) {
-  throw new Error('Use a loopback FinCore instance, synthetic customer token and disposable account.')
+  throw new Error('Use a loopback bank-java instance, synthetic customer token and disposable account.')
 }
 
 export const options = {
   scenarios: {
     banking: {
       executor: 'constant-arrival-rate',
-      rate: Number(__ENV.FINCORE_LOAD_RATE || 20),
+      rate: Number(__ENV.BANK_JAVA_LOAD_RATE || 20),
       timeUnit: '1s',
-      duration: __ENV.FINCORE_LOAD_DURATION || '15m',
-      preAllocatedVUs: Number(__ENV.FINCORE_LOAD_VUS || 10),
+      duration: __ENV.BANK_JAVA_LOAD_DURATION || '15m',
+      preAllocatedVUs: Number(__ENV.BANK_JAVA_LOAD_VUS || 10),
       maxVUs: 50,
     },
   },
@@ -32,10 +32,10 @@ export const options = {
 
 export default function () {
   if (refreshToken && Date.now() >= refreshAt) {
-    const response = http.post(origin + '/auth/realms/fincore/protocol/openid-connect/token', {
+    const response = http.post(origin + '/auth/realms/bank-java/protocol/openid-connect/token', {
       grant_type: 'refresh_token',
-      client_id: 'fincore-browser',
-      client_secret: __ENV.FINCORE_OIDC_CLIENT_SECRET,
+      client_id: 'bank-java-browser',
+      client_secret: __ENV.BANK_JAVA_OIDC_CLIENT_SECRET,
       refresh_token: refreshToken,
     }, { tags: { operation: 'auth' }, redirects: 0 })
     if (response.status !== 200) throw new Error('The benchmark identity could not refresh its token.')

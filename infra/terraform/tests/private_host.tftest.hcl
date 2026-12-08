@@ -13,11 +13,11 @@ run "private_demo_host" {
 
   assert {
     condition     = aws_instance.demo.associate_public_ip_address == false && aws_instance.demo.metadata_options[0].http_tokens == "required"
-    error_message = "The FinCore host must be private and require IMDSv2."
+    error_message = "The bank-java host must be private and require IMDSv2."
   }
 
   assert {
     condition     = aws_instance.demo.root_block_device[0].encrypted && aws_instance.demo.root_block_device[0].delete_on_termination == false
-    error_message = "FinCore data must use encrypted EBS with retention on termination."
+    error_message = "bank-java data must use encrypted EBS with retention on termination."
   }
 }

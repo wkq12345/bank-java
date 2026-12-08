@@ -1,0 +1,28 @@
+{
+  "uid": "bank-java-local",
+  "title": "bank-java local operations",
+  "schemaVersion": 38,
+  "time": { "from": "now-1h", "to": "now" },
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1, "title": "Backend scrape health", "type": "stat",
+      "gridPos": { "x": 0, "y": 0, "w": 8, "h": 6 },
+      "datasource": { "type": "prometheus", "uid": "bank-java-prometheus" },
+      "targets": [{ "refId": "A", "expr": "up{job=\"bank-java\"}", "instant": true }]
+    },
+    {
+      "id": 2, "title": "HTTP requests per second", "type": "timeseries",
+      "gridPos": { "x": 8, "y": 0, "w": 16, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "bank-java-prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum by (status) (rate(http_server_requests_seconds_count{job=\"bank-java\"}[2m]))", "legendFormat": "{{status}}" }]
+    },
+    {
+      "id": 3, "title": "JVM heap used", "type": "timeseries",
+      "gridPos": { "x": 0, "y": 8, "w": 24, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "bank-java-prometheus" },
+      "fieldConfig": { "defaults": { "unit": "bytes" } },
+      "targets": [{ "refId": "A", "expr": "sum(jvm_memory_used_bytes{job=\"bank-java\",area=\"heap\"})" }]
+    }
+  ]
+}
