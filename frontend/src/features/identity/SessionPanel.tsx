@@ -53,16 +53,18 @@ export function SessionPanel() {
       </section>
     )
   }
+  const signOut = (
+    <form className="sign-out" action="/logout" method="post">
+      <input type="hidden" name={session.csrfParameter} value={session.csrfToken} />
+      <button type="submit" className="button-subtle">Sign out</button>
+    </form>
+  )
+
   return (
     <>
-      <section className="session-bar" aria-labelledby="session-heading">
-        <h2 id="session-heading">Signed in</h2>
-        <form action="/logout" method="post">
-          <input type="hidden" name={session.csrfParameter} value={session.csrfToken} />
-          <button type="submit" className="button-subtle">Sign out</button>
-        </form>
-      </section>
-      {session.roles.includes('ROLE_CUSTOMER') && <CustomerPortal session={session} />}
+      {session.roles.includes('ROLE_CUSTOMER')
+        ? <CustomerPortal session={session} signOut={signOut} />
+        : <section className="session-bar" aria-label="Session">{signOut}</section>}
       <AdminPortal session={session} />
     </>
   )

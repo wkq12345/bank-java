@@ -59,8 +59,8 @@ async function main() {
       '#username': name, '#password': password, '#password-confirm': password,
     })) await page.locator(selector).fill(value)
     await page.locator('input[type=submit]').click()
-    await page.getByRole('heading', { name: 'Signed in' }).waitFor()
-    await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByRole('heading', { name: 'Overview' }).waitFor()
+    await page.getByRole('button', { name: 'Set up profile' }).click()
     await page.getByLabel('Display name').fill('bank-java smoke customer')
     await page.getByRole('button', { name: 'Save profile' }).click()
     await page.getByText('Profile saved.').waitFor()

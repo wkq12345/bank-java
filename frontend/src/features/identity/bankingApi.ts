@@ -5,6 +5,12 @@ export type Session = {
   csrfToken: string
 }
 
+export class BankingApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message)
+  }
+}
+
 export async function bankingApi<T>(path: string, session?: Session, method = 'GET',
   value?: unknown, key?: string): Promise<T> {
   const headers = new Headers()
@@ -20,7 +26,7 @@ export async function bankingApi<T>(path: string, session?: Session, method = 'G
   const data = await response.json().catch(() => null)
   if (!response.ok) {
     const detail = data?.detail ?? data?.rejectionCode?.replaceAll('_', ' ')
-    throw new Error(detail || (response.status === 403 ? 'Access denied.' : 'The request could not be completed.'))
+    throw new BankingApiError(detail || (response.status === 403 ? 'Access denied.' : 'The request could not be completed.'), response.status)
   }
   return data as T
 }

@@ -2,7 +2,9 @@
 
 For local frontend development, use Node 24 and run `npm ci` from `frontend` after a fresh checkout. This installs React, JSX types and the project TypeScript compiler for VS Code. Run `npm run build` from the same folder to verify type checking and the production bundle.
 
-The signed-out page puts Keycloak sign-in first and keeps service status in the footer. The customer landing view puts account balances, transfers, payments and recent activity together. Secondary actions such as freezing an account sit under its details. On smaller screens, each portal uses horizontally scrollable navigation and keeps the main content in one column.
+The signed-out page puts Keycloak sign-in first and keeps service status in the footer. The customer overview displays available balances beside quick actions, with recent activity below. Secondary actions such as freezing an account sit under its details. On smaller screens, the sections stack and navigation scrolls horizontally.
+
+Customers without a profile get a direct link to set up a display name before the account-opening action appears. Money and statement forms preselect the account when there is only one choice.
 
 Light mode is the default, independent of the device theme. The **Dark mode** button sets a preference for the current browser, which applies to the sign-in landing page and both bank-java portals.
 
